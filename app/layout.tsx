@@ -9,7 +9,7 @@ import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import Logo from "@/components/Logo";
-import { SITE_URL } from "@/lib/site";
+import { CONTACT, SITE_URL, telHref } from "@/lib/site";
 import NewsletterForm from "@/components/NewsletterForm";
 
 export const metadata: Metadata = {
@@ -145,6 +145,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <a href="/financing">Financing</a>
                 <a href="/watchlist">Watchlist</a>
                 <a href="/reviews">Reviews</a>
+                <a href="/contact">Contact us</a>
               </nav>
             </div>
             <div className="footer-col">
@@ -154,7 +155,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </div>
           <div className="footer-legal">
-            <p>&copy; {new Date().getFullYear()} Turrera. All rights reserved. Turrera is an RDI brand.</p>
+            <p>&copy; {new Date().getFullYear()} Turrera. All rights reserved. Turrera is an RDI brand.{CONTACT.phone ? <> Call <a href={telHref(CONTACT.phone)}>{CONTACT.phone}</a>.</> : null}{CONTACT.email ? <> Email <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.</> : null} <a href="/contact">Contact us</a></p>
           </div>
         </footer>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />

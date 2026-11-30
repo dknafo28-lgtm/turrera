@@ -491,3 +491,34 @@ grant execute on function public.submit_review(text, text, int, text, text) to a
 
 -- Seller, pickup and contact details read from each auction (filled by the collectors).
 alter table public.lots add column if not exists seller jsonb;
+
+-- Messages from the Contact page; emailed to David by the hourly job.
+create table if not exists public.contact_messages (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid default auth.uid() references auth.users (id) on delete set null,
+  name        text not null,
+  email       text not null,
+  phone       text,
+  topic       text,
+  message     text not null,
+  status      text not null default 'new', -- new | replied | closed
+  notified_at timestamptz,
+  created_at  timestamptz not null default now()
+);
+alter table public.contact_messages enable row level security;
+grant all on public.contact_messages to service_role;
+
+create or replace function public.send_contact_message(p_name text, p_email text, p_phone text, p_topic text, p_message text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare rid uuid;
+begin
+  if p_email !~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'invalid email'; end if;
+  if length(trim(coalesce(p_message, ''))) < 5 then raise exception 'message too short'; end if;
+  if (select count(*) from contact_messages where lower(email) = lower(trim(p_email)) and created_at > now() - interval '1 hour') >= 5 then raise exception 'too many'; end if;
+  insert into contact_messages (name, email, phone, topic, message)
+  values (left(trim(p_name), 80), lower(trim(p_email)), left(p_phone, 40), left(p_topic, 40), left(trim(p_message), 4000))
+  returning id into rid;
+  return rid;
+end $$;
+revoke all on function public.send_contact_message(text, text, text, text, text) from public;
+grant execute on function public.send_contact_message(text, text, text, text, text) to anon, authenticated, service_role;
