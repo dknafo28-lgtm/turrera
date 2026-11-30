@@ -5,6 +5,7 @@
 
 import { pathToFileURL } from "node:url";
 import { getWriteClient } from "./db.mjs";
+import { publicSurplusSeller } from "./seller.mjs";
 
 const HEADERS = { "User-Agent": "TurreraBot/1.0 (+https://turrera.com)" };
 const DELAY_MS = 4000;
@@ -40,6 +41,16 @@ export function extractDescription(html) {
   return body ? body.slice(0, 4000) : null;
 }
 
+// The list pages often lack the agency and town; the pick-up block has both.
+export function placeFrom(seller) {
+  const out = {};
+  if (seller?.name) out.agency = seller.name;
+  const last = seller?.address?.[seller.address.length - 1] ?? "";
+  const m = last.match(/^(.+),\s*([A-Z]{2})\s+(\d{5})/);
+  if (m) { out.city = m[1].trim(); out.state = m[2]; out.zip = m[3]; }
+  return out;
+}
+
 export async function run() {
   const supabase = getWriteClient();
   // Vehicles, boats and equipment first; everything else fills any remaining room.
@@ -50,7 +61,7 @@ export async function run() {
       .from("lots")
       .select("id")
       .eq("source", "publicsurplus")
-      .is("photos", null)
+      .or("photos.is.null,seller.is.null")
       .gte("end_time", new Date().toISOString());
     q = wantOther ? q.eq("category", "other") : q.neq("category", "other");
     const { data, error } = await q.order("end_time", { ascending: true }).limit(MAX_PER_RUN - lots.length);
@@ -64,12 +75,14 @@ export async function run() {
     const auc = lot.id.split(":")[1];
     let description = null;
     let photos = [];
+    let seller = null;
     try {
       const res = await fetch(`https://www.publicsurplus.com/sms/auction/view?auc=${auc}`, { headers: HEADERS });
       if (!res.ok) { console.warn(`Auction ${auc}: HTTP ${res.status}`); continue; }
       const html = await res.text();
       description = extractDescription(html);
       photos = extractPhotos(html, auc);
+      seller = publicSurplusSeller(html);
     } catch (err) {
       console.warn(`Auction ${auc}: ${err}`);
       continue;
@@ -77,7 +90,7 @@ export async function run() {
     if (description) found++;
     const { error: upErr } = await supabase
       .from("lots")
-      .update({ description, photos, details_fetched: new Date().toISOString() })
+      .update({ description, photos, seller: seller ?? {}, ...placeFrom(seller), details_fetched: new Date().toISOString() })
       .eq("id", lot.id);
     if (upErr) throw new Error(`Supabase update failed: ${upErr.message}`);
   }

@@ -871,3 +871,13 @@ html.menu-open, html.menu-open body { overflow: hidden; }
 .review-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .review-cards li, .review-cards li:first-child { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
 @media (max-width: 860px) { .review-cards { grid-template-columns: 1fr; } }
+
+/* Seller and pickup */
+.seller-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px 24px; }
+.seller-grid h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.seller-grid p, .seller-grid address { margin: 0; font-size: 15px; font-style: normal; line-height: 1.5; }
+.seller-grid a { font-size: 15px; }
+.seller-terms { margin-top: 14px; }
+.seller-notes { margin: 12px 0 0; padding-left: 20px; font-size: 14px; color: var(--ink-2); }
+.seller-notes li + li { margin-top: 4px; }
+.seller-info .fine { margin-top: 12px; }
