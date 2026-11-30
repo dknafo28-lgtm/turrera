@@ -889,3 +889,4 @@ html.menu-open, html.menu-open body { overflow: hidden; }
 .contact-form textarea { font: inherit; }
 .footer-legal a { color: #cfdbe8; }
 @media (max-width: 860px) { .contact-layout { grid-template-columns: 1fr; } }
+.seller-contact + .seller-contact { margin-top: 10px !important; }

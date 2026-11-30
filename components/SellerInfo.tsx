@@ -8,8 +8,17 @@ export type Seller = {
 
 const maps = (lines: string[]) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lines.join(", "))}`;
 
-export default function SellerInfo({ seller, auctionUrl, isOpen }: { seller: Seller; auctionUrl?: string; isOpen: boolean }) {
-  const c = seller.contact;
+export type Contact = { name?: string; phone?: string; email?: string; role?: string };
+
+export default function SellerInfo({ seller, contacts = [], auctionUrl, isOpen }: { seller: Seller; contacts?: Contact[]; auctionUrl?: string; isOpen: boolean }) {
+  // The auction's own contact first, then people named in the seller's description.
+  const people: Contact[] = [];
+  for (const c of [seller.contact, ...contacts]) {
+    if (!c || !(c.phone || c.email)) continue;
+    const dup = people.find((p) => (c.email && p.email?.toLowerCase() === c.email.toLowerCase()) || (c.phone && p.phone === c.phone));
+    if (dup) { dup.name ??= c.name; dup.phone ??= c.phone; dup.email ??= c.email; continue; }
+    people.push({ ...c });
+  }
   const addr = seller.address ?? [];
   return (
     <section className="lot-section seller-info" id="seller" aria-labelledby="seller-h">
@@ -28,14 +37,16 @@ export default function SellerInfo({ seller, auctionUrl, isOpen }: { seller: Sel
             {addr.some((l) => /\d/.test(l)) ? <a href={maps(addr)} target="_blank" rel="noopener noreferrer">Get directions</a> : null}
           </div>
         ) : null}
-        {c && (c.phone || c.email) ? (
+        {people.length ? (
           <div>
-            <h3>Contact</h3>
-            <p>
-              {c.name ? <><strong>{c.name}</strong>{c.role ? `, ${c.role.toLowerCase()}` : ""}<br /></> : null}
-              {c.phone ? <><a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`}>{c.phone}</a><br /></> : null}
-              {c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : null}
-            </p>
+            <h3>{people.length > 1 ? "Contacts" : "Contact"}</h3>
+            {people.map((c, i) => (
+              <p key={i} className="seller-contact">
+                {c.name ? <><strong>{c.name}</strong>{c.role ? `, ${c.role.toLowerCase()}` : ""}<br /></> : null}
+                {c.phone ? <><a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`}>{c.phone}</a><br /></> : null}
+                {c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : null}
+              </p>
+            ))}
           </div>
         ) : null}
         {seller.custodian?.name ? (
@@ -54,7 +65,7 @@ export default function SellerInfo({ seller, auctionUrl, isOpen }: { seller: Sel
       {seller.notes?.length ? (
         <ul className="seller-notes">{seller.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
       ) : null}
-      {!(c && (c.phone || c.email)) && auctionUrl ? (
+      {!people.length && auctionUrl ? (
         <p className="fine">The seller&apos;s phone and email are listed on the <a href={auctionUrl} target="_blank" rel="noopener noreferrer">original auction</a>.{isOpen ? " Or let us handle it: we can inspect, bid, pay and arrange pickup for you." : ""}</p>
       ) : null}
     </section>

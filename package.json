@@ -10,7 +10,7 @@
     "collect:gsa": "node collectors/gsa.mjs",
     "collect:publicsurplus": "node collectors/publicsurplus.mjs",
     "collect:municibid": "node collectors/municibid.mjs",
-    "test": "node --test collectors/*.test.mjs"
+    "test": "node --test collectors/*.test.mjs lib/*.test.mjs"
   },
   "dependencies": {
     "@fontsource/public-sans": "^5.3.0",
