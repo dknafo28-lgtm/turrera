@@ -488,3 +488,6 @@ begin
 end $$;
 revoke all on function public.submit_review(text, text, int, text, text) from public;
 grant execute on function public.submit_review(text, text, int, text, text) to anon, authenticated, service_role;
+
+-- Seller, pickup and contact details read from each auction (filled by the collectors).
+alter table public.lots add column if not exists seller jsonb;

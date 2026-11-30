@@ -15,6 +15,7 @@ import ReviewForm from "@/components/ReviewForm";
 import ReviewList from "@/components/ReviewList";
 import Stars from "@/components/Stars";
 import { loadReviews } from "@/lib/reviews";
+import SellerInfo, { type Seller } from "@/components/SellerInfo";
 import ShareButtons from "@/components/ShareButtons";
 import { SITE_URL, WHATSAPP } from "@/lib/site";
 
@@ -30,7 +31,7 @@ async function getLot(rawId: string): Promise<FullLot | null> {
   if (!supabase) return null;
   let id = rawId;
   try { id = decodeURIComponent(rawId); } catch { /* keep as is */ }
-  for (const columns of [`${BASE},photos`, BASE, BASE.replace("subcategory,length_ft,final_price,bid_count,sold,", ""), BASE.replace("subcategory,length_ft,final_price,bid_count,sold,", "").replace(",year,make,model", "")]) {
+  for (const columns of [`${BASE},photos,seller`, `${BASE},photos`, BASE, BASE.replace("subcategory,length_ft,final_price,bid_count,sold,", ""), BASE.replace("subcategory,length_ft,final_price,bid_count,sold,", "").replace(",year,make,model", "")]) {
     const { data, error } = await supabase.from("lots").select(columns).eq("id", id).maybeSingle();
     if (!error) return (data as unknown as FullLot) ?? null;
     if (!/does not exist/i.test(error.message)) return null;
@@ -85,7 +86,6 @@ export default async function LotPage({ params, searchParams }: { params: Promis
 
   const facts: [string, string][] = [
     ["Location", place || "Not listed"],
-    ["Seller", lot.agency ? titleCase(lot.agency) : "Not listed"],
     ["Category", [cat?.label, typeLabel(lot.category, lot.subcategory)].filter(Boolean).join(": ") || "Not listed"],
   ];
   if (lot.length_ft) facts.splice(1, 0, ["Length", `${lot.length_ft} ft`]);
@@ -96,6 +96,10 @@ export default async function LotPage({ params, searchParams }: { params: Promis
 
   const bidLink = lot.lot_url ?? undefined;
   const isOpen = !!lot.end_time && new Date(lot.end_time).getTime() > Date.now();
+  const stored = (lot as { seller?: Seller | null }).seller;
+  const sellerInfo: Seller | null = stored && Object.keys(stored).length
+    ? { ...stored, name: stored.name ?? (lot.agency ? titleCase(lot.agency) : undefined) }
+    : lot.agency || place ? { name: lot.agency ? titleCase(lot.agency) : undefined, address: place ? [place] : [] } : null;
   const pageUrl = `${SITE_URL}/lot/${encodeURIComponent(lot.id)}`;
   const jsonLd = {
     "@context": "https://schema.org",
@@ -200,6 +204,8 @@ export default async function LotPage({ params, searchParams }: { params: Promis
                 <p className="fine">Written from the seller&apos;s description and photos. Inspect or ask the seller before you bid.</p>
               </section>
             ) : null}
+
+            {sellerInfo ? <SellerInfo seller={sellerInfo} auctionUrl={bidLink} isOpen={isOpen} /> : null}
 
             <section className="lot-section">
               <h2>Lot details</h2>

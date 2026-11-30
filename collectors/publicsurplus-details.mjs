@@ -5,6 +5,7 @@
 
 import { pathToFileURL } from "node:url";
 import { getWriteClient } from "./db.mjs";
+import { publicSurplusSeller } from "./seller.mjs";
 
 const HEADERS = { "User-Agent": "TurreraBot/1.0 (+https://turrera.com)" };
 const DELAY_MS = 4000;
@@ -50,7 +51,7 @@ export async function run() {
       .from("lots")
       .select("id")
       .eq("source", "publicsurplus")
-      .is("photos", null)
+      .or("photos.is.null,seller.is.null")
       .gte("end_time", new Date().toISOString());
     q = wantOther ? q.eq("category", "other") : q.neq("category", "other");
     const { data, error } = await q.order("end_time", { ascending: true }).limit(MAX_PER_RUN - lots.length);
@@ -64,12 +65,14 @@ export async function run() {
     const auc = lot.id.split(":")[1];
     let description = null;
     let photos = [];
+    let seller = null;
     try {
       const res = await fetch(`https://www.publicsurplus.com/sms/auction/view?auc=${auc}`, { headers: HEADERS });
       if (!res.ok) { console.warn(`Auction ${auc}: HTTP ${res.status}`); continue; }
       const html = await res.text();
       description = extractDescription(html);
       photos = extractPhotos(html, auc);
+      seller = publicSurplusSeller(html);
     } catch (err) {
       console.warn(`Auction ${auc}: ${err}`);
       continue;
@@ -77,7 +80,7 @@ export async function run() {
     if (description) found++;
     const { error: upErr } = await supabase
       .from("lots")
-      .update({ description, photos, details_fetched: new Date().toISOString() })
+      .update({ description, photos, seller: seller ?? {}, details_fetched: new Date().toISOString() })
       .eq("id", lot.id);
     if (upErr) throw new Error(`Supabase update failed: ${upErr.message}`);
   }

@@ -7,6 +7,7 @@
 import { pathToFileURL } from "node:url";
 import { categorize } from "./categorize.mjs";
 import { getWriteClient, upsertLots } from "./db.mjs";
+import { gsaSeller } from "./seller.mjs";
 
 const API_URL = "https://api.gsa.gov/assets/gsaauctions/v2/auctions";
 
@@ -111,6 +112,7 @@ export function toLot(record) {
     photo_url: clean(f("imageURL", "imageUrl", "image")),
     lot_url: clean(f("itemDescURL", "itemDescUrl", "lotUrl")) ?? "https://www.gsaauctions.gov",
     raw: record,
+    seller: gsaSeller(record),
     last_updated: new Date().toISOString(),
   };
 }
