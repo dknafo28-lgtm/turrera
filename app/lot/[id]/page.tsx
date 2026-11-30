@@ -16,6 +16,7 @@ import ReviewList from "@/components/ReviewList";
 import Stars from "@/components/Stars";
 import { loadReviews } from "@/lib/reviews";
 import SellerInfo, { type Seller } from "@/components/SellerInfo";
+import { contactsFromText } from "@/lib/contacts.mjs";
 import ShareButtons from "@/components/ShareButtons";
 import { SITE_URL, WHATSAPP } from "@/lib/site";
 
@@ -97,6 +98,7 @@ export default async function LotPage({ params, searchParams }: { params: Promis
   const bidLink = lot.lot_url ?? undefined;
   const isOpen = !!lot.end_time && new Date(lot.end_time).getTime() > Date.now();
   const stored = (lot as { seller?: Seller | null }).seller;
+  const descContacts = contactsFromText(lot.description) as { name?: string; phone?: string; email?: string }[];
   const sellerInfo: Seller | null = stored && Object.keys(stored).length
     ? { ...stored, name: stored.name ?? (lot.agency ? titleCase(lot.agency) : undefined) }
     : lot.agency || place ? { name: lot.agency ? titleCase(lot.agency) : undefined, address: place ? [place] : [] } : null;
@@ -205,7 +207,7 @@ export default async function LotPage({ params, searchParams }: { params: Promis
               </section>
             ) : null}
 
-            {sellerInfo ? <SellerInfo seller={sellerInfo} auctionUrl={bidLink} isOpen={isOpen} /> : null}
+            {sellerInfo || descContacts.length ? <SellerInfo seller={sellerInfo ?? {}} contacts={descContacts} auctionUrl={bidLink} isOpen={isOpen} /> : null}
 
             <section className="lot-section">
               <h2>Lot details</h2>
