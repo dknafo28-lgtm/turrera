@@ -522,3 +522,7 @@ begin
 end $$;
 revoke all on function public.send_contact_message(text, text, text, text, text) from public;
 grant execute on function public.send_contact_message(text, text, text, text, text) to anon, authenticated, service_role;
+
+-- JJ Kane auctions are no longer carried (David's call, Dec 2026). Removes any left over.
+-- Delete this line before turning the JJ Kane collector back on.
+delete from public.lots where source = 'jjkane';

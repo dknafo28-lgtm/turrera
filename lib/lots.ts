@@ -18,7 +18,7 @@ export const STATES = [
   "RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY",
 ];
 
-export const SOURCES: Record<string, string> = { gsa: "GSA Auctions", publicsurplus: "Public Surplus", municibid: "Municibid", jjkane: "JJ Kane (government sellers)",
+export const SOURCES: Record<string, string> = { gsa: "GSA Auctions", publicsurplus: "Public Surplus", municibid: "Municibid",
   govdeals: "GovDeals (your alerts)", govplanet: "GovPlanet (your alerts)", cws: "CWS Marketing (your alerts)",
 };
 
@@ -197,7 +197,7 @@ export async function loadHome() {
   const now = new Date().toISOString();
   const day = new Date(Date.now() + 24 * 3_600_000).toISOString();
   const photoFor = (cat: string) => list((q) => q.eq("category", cat).gte("end_time", now).not("photo_url", "is", null)
-    .in("source", ["publicsurplus", "municibid", "jjkane"]).order("current_bid", { ascending: false, nullsFirst: false }), BASE, 1);
+    .in("source", ["publicsurplus", "municibid"]).order("current_bid", { ascending: false, nullsFirst: false }), BASE, 1);
   const tilesP = Promise.all(CATEGORIES.filter((c) => c.key !== "other").map(async (c) => [c.key, (await photoFor(c.key))[0]?.photo_url ?? null] as const));
   const [endingSoon, newest, counts, tiles, marine, soldRecent] = await Promise.all([
     list((q) => q.gte("end_time", now).lte("end_time", day).in("category", MAIN).not("photo_url", "is", null).order("end_time", { ascending: true }), FULL, 10),
