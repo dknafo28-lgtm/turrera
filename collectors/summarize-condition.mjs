@@ -41,7 +41,7 @@ async function summarize(apiKey, lot) {
       const json = await res.json();
       return cleanSummary(json.content?.map((c) => c.text ?? "").join(" "));
     }
-    if (res.status === 429 || res.status >= 500) {
+    if (res.status === 408 || res.status === 429 || res.status >= 500) {
       await new Promise((r) => setTimeout(r, 5000 * attempt));
       continue;
     }
@@ -78,7 +78,9 @@ export async function run() {
   async function worker() {
     while (queue.length) {
       const lot = queue.shift();
-      const condition = await summarize(apiKey, lot);
+      // One slow or failed lot shouldn't stop the rest; it's retried on the next run.
+      let condition = null;
+      try { condition = await summarize(apiKey, lot); } catch (e) { console.warn(`Skipped ${lot.id}: ${e.message.slice(0, 120)}`); }
       if (!condition) continue;
       const { error: upErr } = await supabase
         .from("lots")

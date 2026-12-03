@@ -65,7 +65,7 @@ async function ask(apiKey, lot) {
       const json = await res.json();
       return parseAppraisal(json.content?.map((c) => c.text ?? "").join(" "));
     }
-    if (res.status === 429 || res.status >= 500) {
+    if (res.status === 408 || res.status === 429 || res.status >= 500) {
       await new Promise((r) => setTimeout(r, 6000 * attempt));
       continue;
     }
@@ -98,7 +98,8 @@ export async function run() {
   async function worker() {
     while (queue.length) {
       const lot = queue.shift();
-      const a = await ask(apiKey, lot);
+      let a = null;
+      try { a = await ask(apiKey, lot); } catch (e) { console.warn(`Skipped ${lot.id}: ${e.message.slice(0, 120)}`); }
       if (!a) continue;
       const update = { sell_ease: a.ease, sell_note: a.reason, appraisal_updated: new Date().toISOString() };
       if (lot.value_source !== "ebay" && a.mid !== null) {

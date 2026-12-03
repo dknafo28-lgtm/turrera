@@ -125,7 +125,7 @@ async function askClaude(apiKey, prompt) {
       const json = await res.json();
       return json.content?.filter((c) => c.type === "text").map((c) => c.text).join("\n") ?? "";
     }
-    if (res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 6000 * attempt)); continue; }
+    if (res.status === 408 || res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 6000 * attempt)); continue; }
     throw new Error(`Anthropic API ${res.status}: ${(await res.text()).slice(0, 300)}`);
   }
   return "";
